@@ -30,12 +30,11 @@ Abrir <http://127.0.0.1:8000/>.
 
 ## Cuenta administrativa
 
-- Usuario: `johan`
-- Contraseña: `JDHA250326`
-- Panel: <http://127.0.0.1:8000/admin/>
+Para crear una cuenta administrativa local, ejecuta `python manage.py createsuperuser` y sigue
+las instrucciones. Abre el panel en <http://127.0.0.1:8000/admin/>.
 
-La cuenta fue creada con permisos de administrador. No se recomienda compartirla ni subirla a un
-servidor público sin cambiar la contraseña.
+En producción, configura las credenciales mediante variables de entorno y no las guardes en el
+repositorio. Si una contraseña real estuvo publicada, cámbiala antes de volver a usarla.
 
 ## Datos de ejemplo
 
