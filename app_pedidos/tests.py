@@ -1,7 +1,9 @@
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
 from app_catalogo.models import Categoria, Producto
+from .models import Pedido
 
 
 class CarritoTests(TestCase):
@@ -43,3 +45,17 @@ class CarritoTests(TestCase):
     def test_confirmar_exige_sesion(self):
         respuesta = self.client.get(reverse("confirmar_pedido"))
         self.assertEqual(respuesta.status_code, 302)
+
+    def test_confirmar_pedido_requiere_direccion_y_telefono(self):
+        usuario = User.objects.create_user("comprador", "comprador@test.com", "Mascotas123")
+        self.client.force_login(usuario)
+        session = self.client.session
+        session["carrito"] = {str(self.producto.id): 2}
+        session.save()
+        respuesta = self.client.post(
+            reverse("confirmar_pedido"),
+            {"direccion": "Calle 10 # 20-30"},
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(Pedido.objects.count(), 0)
+        self.assertEqual(self.client.session["carrito"][str(self.producto.id)], 2)
