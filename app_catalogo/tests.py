@@ -49,6 +49,12 @@ class CatalogoTests(TestCase):
         respuesta = self.client.get(reverse("detalle_producto", args=[self.producto.id]))
         self.assertEqual(respuesta.status_code, 200)
 
+    def test_detalle_producto_no_disponible_responde_404(self):
+        self.producto.disponible = False
+        self.producto.save()
+        respuesta = self.client.get(reverse("detalle_producto", args=[self.producto.id]))
+        self.assertEqual(respuesta.status_code, 404)
+
     def test_servicios_se_muestran(self):
         respuesta = self.client.get(reverse("lista_servicios"))
         self.assertContains(respuesta, "Paseo")
