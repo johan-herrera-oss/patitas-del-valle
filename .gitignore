@@ -8,6 +8,4 @@ __pycache__/
 .vscode/
 .idea/
 staticfiles/
-revision_despliegue.csv
-verificacion_sitio.csv
 resultados.xml

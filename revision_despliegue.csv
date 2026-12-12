@@ -1,0 +1,27 @@
+﻿Revision;Resultado;Que hacer
+Carpeta correcta;OK;
+requirements.txt se lee como UTF-8;OK;
+requirements.txt incluye django;OK;
+requirements.txt incluye gunicorn;OK;
+requirements.txt incluye whitenoise;OK;
+requirements.txt incluye dj-database-url;OK;
+requirements.txt incluye psycopg;OK;
+build.sh tiene LF;OK;Cambie CRLF por LF en VS Code.
+build.sh usa el shebang correcto;OK;
+build.sh ejecuta collectstatic;OK;
+build.sh ejecuta migrate;OK;
+Archivo .python-version;OK;
+.gitignore excluye db.sqlite3;OK;
+.gitignore excluye .env;OK;
+.gitignore excluye venv;OK;
+.gitignore excluye __pycache__;OK;
+.gitignore excluye staticfiles;OK;
+SECRET_KEY se lee del entorno;OK;
+WhiteNoise esta en MIDDLEWARE;OK;
+La base se lee de DATABASE_URL;OK;
+ALLOWED_HOSTS usa RENDER_EXTERNAL_HOSTNAME;OK;
+CSRF_TRUSTED_ORIGINS configurado;OK;
+STORAGES configurado;OK;
+Sin STATICFILES_STORAGE obsoleto;OK;
+Simulacro Django check --deploy;OK;
+No hay migraciones pendientes;OK;Ejecute python manage.py makemigrations.
