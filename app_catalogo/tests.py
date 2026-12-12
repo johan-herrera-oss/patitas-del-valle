@@ -29,6 +29,22 @@ class CatalogoTests(TestCase):
         respuesta = self.client.get(reverse("lista_productos"), {"q": "Pelota"})
         self.assertContains(respuesta, "Pelota azul")
 
+    def test_categoria_filtra_productos(self):
+        otra_categoria = Categoria.objects.create(nombre="Alimentos")
+        Producto.objects.create(
+            categoria=otra_categoria,
+            nombre="Croquetas adultas",
+            descripcion="Alimento completo",
+            precio="40000",
+            stock=8,
+        )
+        respuesta = self.client.get(
+            reverse("lista_productos"),
+            {"categoria": self.producto.categoria_id},
+        )
+        self.assertContains(respuesta, "Pelota azul")
+        self.assertNotContains(respuesta, "Croquetas adultas")
+
     def test_detalle_producto_existente_responde_ok(self):
         respuesta = self.client.get(reverse("detalle_producto", args=[self.producto.id]))
         self.assertEqual(respuesta.status_code, 200)
