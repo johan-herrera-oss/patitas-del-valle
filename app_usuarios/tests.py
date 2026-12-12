@@ -52,3 +52,14 @@ class UsuariosTests(TestCase):
         })
         self.assertContains(respuesta, "Las contraseñas no coinciden.")
         self.assertFalse(User.objects.filter(username="contrasena-distinta").exists())
+
+    def test_registro_rechaza_nombre_de_usuario_duplicado(self):
+        User.objects.create_user("existente", "existente@test.com", "Mascotas123")
+        respuesta = self.client.post(reverse("registro"), {
+            "username": "existente",
+            "email": "nuevo@test.com",
+            "password": "CuidadoMascotas123",
+            "password2": "CuidadoMascotas123",
+        })
+        self.assertContains(respuesta, "Ese nombre de usuario ya existe.")
+        self.assertEqual(User.objects.count(), 1)
