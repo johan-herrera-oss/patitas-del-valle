@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Catálogo · Patitas del Valle{% endblock %}
+{% block content %}
+<section class="catalog-header">
+    <p class="eyebrow">Catálogo de temporada</p>
+    <h1>Lo esencial, sin ruido.</h1>
+    <form class="catalog-tools" method="get">
+        <label><span>Búsqueda</span><input type="search" name="q" value="{{ request.GET.q }}" placeholder="Qué buscas hoy"></label>
+        <label><span>Categoría</span><select name="categoria">
+            <option value="">Todas</option>
+            {% for categoria in categorias %}
+                <option value="{{ categoria.id }}" {% if request.GET.categoria == categoria.id|stringformat:"s" %}selected{% endif %}>{{ categoria.nombre }}</option>
+            {% endfor %}
+        </select></label>
+        <button class="button button-dark" type="submit">Filtrar</button>
+    </form>
+</section>
+<section class="catalog-grid">
+    {% for producto in productos %}
+        <article class="product-card">
+            <div class="product-visual">
+                {% if producto.imagen %}<img src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}">{% else %}<div class="placeholder-paw">P</div>{% endif %}
+                <span>{{ producto.categoria.nombre }}</span>
+            </div>
+            <h3>{{ producto.nombre }}</h3>
+            <p>{{ producto.descripcion|truncatewords:14 }}</p>
+            <div class="card-foot"><strong>${{ producto.precio|floatformat:"0" }}</strong><a href="{% url 'detalle_producto' producto.id %}">Ver ↗</a></div>
+        </article>
+    {% empty %}
+        <div class="empty-state"><h2>El catálogo está esperando.</h2><p>Visita <a href="{% url 'inicializar' %}">Cargar datos de ejemplo</a> si tienes permisos de administrador.</p></div>
+    {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+from django.test import TestCase
+from django.urls import reverse
+
+from app_catalogo.models import Categoria, Producto
+
+
+class CarritoTests(TestCase):
+    def setUp(self):
+        categoria = Categoria.objects.create(nombre="Alimentos")
+        self.producto = Producto.objects.create(
+            categoria=categoria,
+            nombre="Croquetas",
+            descripcion="Alimento completo",
+            precio="40000",
+            stock=10,
+        )
+
+    def test_agregar_producto_usa_sesion(self):
+        respuesta = self.client.post(
+            reverse("agregar_al_carrito", args=[self.producto.id]),
+            {"cantidad": 2},
+        )
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(self.client.session["carrito"][str(self.producto.id)], 2)
+
+    def test_confirmar_exige_sesion(self):
+        respuesta = self.client.get(reverse("confirmar_pedido"))
+        self.assertEqual(respuesta.status_code, 302)

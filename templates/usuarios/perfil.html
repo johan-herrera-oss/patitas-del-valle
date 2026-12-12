@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Mi perfil · Patitas del Valle{% endblock %}
+{% block content %}
+<section class="account-layout">
+    <aside><p class="eyebrow">Mi espacio</p><h1>{{ user.username }}</h1><nav><a href="{% url 'perfil' %}">Datos personales</a><a href="{% url 'mis_pedidos' %}">Pedidos</a><a href="{% url 'mis_citas' %}">Citas</a></nav></aside>
+    <div class="account-content">
+        <section class="form-panel"><h2>Datos de entrega</h2><form method="post">{% csrf_token %}<label>Teléfono<input name="telefono" value="{{ perfil.telefono }}"></label><label>Dirección<input name="direccion" value="{{ perfil.direccion }}"></label><button class="button button-dark">Guardar cambios</button></form></section>
+        <section class="form-panel"><div class="panel-heading"><h2>Mis mascotas</h2><a class="button button-line" href="{% url 'nueva_mascota' %}">Nueva mascota</a></div><div class="pet-list">{% for mascota in user.mascotas.all %}<article><span class="pet-avatar">{{ mascota.nombre|slice:":1"|upper }}</span><div><h3>{{ mascota.nombre }}</h3><p>{{ mascota.especie }}{% if mascota.raza %} · {{ mascota.raza }}{% endif %}</p></div></article>{% empty %}<p class="empty-state">Todavía no has registrado mascotas.</p>{% endfor %}</div></section>
+    </div>
+</section>
+{% endblock %}

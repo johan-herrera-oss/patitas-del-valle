@@ -1,0 +1,13 @@
+venv/
+.venv/
+.env
+media/
+db.sqlite3
+__pycache__/
+*.py[cod]
+.vscode/
+.idea/
+staticfiles/
+revision_despliegue.csv
+verificacion_sitio.csv
+resultados.xml

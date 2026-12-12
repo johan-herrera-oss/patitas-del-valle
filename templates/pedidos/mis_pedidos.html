@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Mis pedidos · Patitas del Valle{% endblock %}
+{% block content %}
+<section class="account-layout">
+    <aside><p class="eyebrow">Mi espacio</p><h1>Pedidos</h1><nav><a href="{% url 'perfil' %}">Datos personales</a><a href="{% url 'mis_pedidos' %}">Pedidos</a><a href="{% url 'mis_citas' %}">Citas</a></nav></aside>
+    <div class="account-content">{% for pedido in pedidos %}<article class="order-row"><div><p class="eyebrow">Pedido #{{ pedido.id }}</p><h2>{{ pedido.creado|date:"d M Y · H:i" }}</h2></div><span class="status">{{ pedido.get_estado_display }}</span><strong>${{ pedido.total|floatformat:"0" }}</strong><a href="{% url 'detalle_pedido' pedido.id %}">Ver ↗</a></article>{% empty %}<div class="empty-state"><h2>Aún no tienes pedidos.</h2><a href="{% url 'lista_productos' %}">Ir al catálogo</a></div>{% endfor %}</div>
+</section>
+{% endblock %}

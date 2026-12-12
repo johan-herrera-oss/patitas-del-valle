@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Carrito · Patitas del Valle{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">Tu selección</p><h1>Carrito</h1></section>
+<section class="cart-layout">
+    <div class="cart-list">
+        {% for item in items %}
+            <article>
+                <div class="cart-thumb">{% if item.producto.imagen %}<img src="{{ item.producto.imagen.url }}">{% else %}<span>P</span>{% endif %}</div>
+                <div><p class="eyebrow">{{ item.producto.categoria.nombre }}</p><h2>{{ item.producto.nombre }}</h2><strong>${{ item.producto.precio|floatformat:"0" }}</strong></div>
+                <form method="post" action="{% url 'actualizar_carrito' item.producto.id %}">{% csrf_token %}<input type="number" name="cantidad" min="1" max="{{ item.producto.stock }}" value="{{ item.cantidad }}"><button>Actualizar</button></form>
+                <form method="post" action="{% url 'quitar_del_carrito' item.producto.id %}">{% csrf_token %}<button class="remove">Eliminar</button></form>
+            </article>
+        {% empty %}
+            <div class="empty-state"><h2>El carrito está tranquilo.</h2><p><a href="{% url 'lista_productos' %}">Explorar el catálogo</a></p></div>
+        {% endfor %}
+    </div>
+    {% if items %}
+        <aside class="cart-summary"><p class="eyebrow">Resumen</p><h2>Total <strong>${{ total|floatformat:"0" }}</strong></h2><a class="button button-dark" href="{% url 'confirmar_pedido' %}">Confirmar compra</a><form method="post" action="{% url 'vaciar_carrito' %}">{% csrf_token %}<button class="text-button">Vaciar carrito</button></form></aside>
+    {% endif %}
+</section>
+{% endblock %}

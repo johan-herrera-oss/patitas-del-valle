@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Error del servidor{% endblock %}
+{% block content %}
+<section class="empty-page"><p class="eyebrow">Error 500</p><h1>Algo se movió fuera de lugar.</h1><a class="button button-dark" href="{% url 'inicio' %}">Intentar de nuevo</a></section>
+{% endblock %}

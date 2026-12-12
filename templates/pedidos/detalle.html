@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Pedido #{{ pedido.id }} · Patitas del Valle{% endblock %}
+{% block content %}
+<section class="narrow-detail"><p class="eyebrow">Pedido #{{ pedido.id }}</p><h1>{{ pedido.get_estado_display }}</h1><p>Confirmado el {{ pedido.creado|date:"d/m/Y · H:i" }}</p><div class="detail-items">{% for detalle in pedido.detalles.all %}<article><span>{{ detalle.cantidad }} × {{ detalle.producto.nombre }}</span><strong>${{ detalle.subtotal|floatformat:"0" }}</strong></article>{% endfor %}</div><div class="order-total"><span>Total</span><strong>${{ pedido.total|floatformat:"0" }}</strong></div><div class="delivery-info"><h2>Entrega</h2><p>{{ pedido.direccion }}</p><p>{{ pedido.telefono }}</p></div></section>
+{% endblock %}

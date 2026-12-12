@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Crear cuenta · Patitas del Valle{% endblock %}
+{% block content %}
+<section class="auth-layout">
+    <div class="auth-intro"><p class="eyebrow">Únete a la comunidad</p><h1>Cuida, compra y agenda desde un solo lugar.</h1></div>
+    <form class="auth-form" method="post">
+        {% csrf_token %}
+        <h2>Crear cuenta</h2>
+        <label>Usuario<input type="text" name="username" autocomplete="username" required></label>
+        <label>Correo electrónico<input type="email" name="email" autocomplete="email" required></label>
+        <label>Contraseña<input type="password" name="password" autocomplete="new-password" required></label>
+        <label>Repetir contraseña<input type="password" name="password2" autocomplete="new-password" required></label>
+        <button class="button button-dark" type="submit">Registrarme</button>
+        <p>¿Ya tienes cuenta? <a href="{% url 'login' %}">Inicia sesión</a></p>
+    </form>
+</section>
+{% endblock %}

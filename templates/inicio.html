@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Inicio · Patitas del Valle{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="hero-copy">
+        <p class="eyebrow">Tienda local para cuidar mejor</p>
+        <h1>Una vida más feliz empieza con <em>buena compañía.</em></h1>
+        <p>Encuentra alimento, accesorios y servicios profesionales para mascotas en Cali. Todo elegido con cercanía y criterio.</p>
+        <div class="hero-actions">
+            <a class="button button-dark" href="{% url 'lista_productos' %}">Explorar catálogo</a>
+            <a class="button button-line" href="{% url 'lista_servicios' %}">Ver servicios</a>
+        </div>
+    </div>
+    <div class="hero-art" aria-label="Ilustración de una mascota">
+        <div class="sun-disc"></div>
+        <div class="paw paw-one">● ●<br>◆</div>
+        <div class="dog-card">
+            <div class="dog-ear left"></div>
+            <div class="dog-ear right"></div>
+            <div class="dog-face"><span></span><span></span><b></b></div>
+        </div>
+        <div class="stamp">cuidado<br><strong>real</strong></div>
+    </div>
+</section>
+
+<section class="section-wrap">
+    <div class="section-heading">
+        <div><p class="eyebrow">Selección de esta semana</p><h2>Favoritos de la tienda</h2></div>
+        <a class="arrow-link" href="{% url 'lista_productos' %}">Ver todo <span>↗</span></a>
+    </div>
+    <div class="product-grid">
+        {% for producto in productos %}
+            <article class="product-card">
+                <div class="product-visual">
+                    {% if producto.imagen %}<img src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}">{% else %}<div class="placeholder-paw">P</div>{% endif %}
+                    <span>{{ producto.categoria.nombre }}</span>
+                </div>
+                <h3>{{ producto.nombre }}</h3>
+                <p>{{ producto.descripcion|truncatewords:12 }}</p>
+                <div class="card-foot">
+                    <strong>${{ producto.precio|floatformat:"0" }}</strong>
+                    <a href="{% url 'detalle_producto' producto.id %}" aria-label="Ver {{ producto.nombre }}">↗</a>
+                </div>
+            </article>
+        {% empty %}
+            <p class="empty-state">Aún no hay productos. Un administrador puede cargarlos desde el enlace de datos de ejemplo.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="services-band">
+    <div class="section-heading">
+        <div><p class="eyebrow">No solo productos</p><h2>Tiempo y atención profesional</h2></div>
+    </div>
+    <div class="service-grid">
+        {% for servicio in servicios %}
+            <article>
+                <span class="service-number">0{{ forloop.counter }}</span>
+                <h3>{{ servicio.nombre }}</h3>
+                <p>{{ servicio.descripcion }}</p>
+                <a href="{% url 'agendar' servicio.id %}">Agendar <span>→</span></a>
+            </article>
+        {% empty %}
+            <p>No hay servicios activos.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
