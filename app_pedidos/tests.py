@@ -23,6 +23,13 @@ class CarritoTests(TestCase):
         self.assertEqual(respuesta.status_code, 302)
         self.assertEqual(self.client.session["carrito"][str(self.producto.id)], 2)
 
+    def test_agregar_producto_rechaza_cantidad_mayor_al_stock(self):
+        self.client.post(
+            reverse("agregar_al_carrito", args=[self.producto.id]),
+            {"cantidad": 11},
+        )
+        self.assertNotIn(str(self.producto.id), self.client.session.get("carrito", {}))
+
     def test_confirmar_exige_sesion(self):
         respuesta = self.client.get(reverse("confirmar_pedido"))
         self.assertEqual(respuesta.status_code, 302)
