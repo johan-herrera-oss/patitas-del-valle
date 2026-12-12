@@ -42,3 +42,13 @@ class UsuariosTests(TestCase):
             "password2": "CuidadoMascotas123",
         })
         self.assertContains(respuesta, "correo electrónico válido")
+
+    def test_registro_rechaza_contrasenas_distintas(self):
+        respuesta = self.client.post(reverse("registro"), {
+            "username": "contrasena-distinta",
+            "email": "distinta@test.com",
+            "password": "CuidadoMascotas123",
+            "password2": "OtraMascota123",
+        })
+        self.assertContains(respuesta, "Las contraseñas no coinciden.")
+        self.assertFalse(User.objects.filter(username="contrasena-distinta").exists())
