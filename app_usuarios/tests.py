@@ -63,3 +63,14 @@ class UsuariosTests(TestCase):
         })
         self.assertContains(respuesta, "Ese nombre de usuario ya existe.")
         self.assertEqual(User.objects.count(), 1)
+
+    def test_registro_rechaza_correo_duplicado(self):
+        User.objects.create_user("existente", "existente@test.com", "Mascotas123")
+        respuesta = self.client.post(reverse("registro"), {
+            "username": "nuevo",
+            "email": "existente@test.com",
+            "password": "CuidadoMascotas123",
+            "password2": "CuidadoMascotas123",
+        })
+        self.assertContains(respuesta, "Ese correo ya está registrado.")
+        self.assertEqual(User.objects.count(), 1)
