@@ -18,6 +18,18 @@ class UsuariosTests(TestCase):
         respuesta = self.client.get(reverse("perfil"))
         self.assertEqual(respuesta.status_code, 302)
 
+    def test_perfil_guarda_telefono_y_direccion(self):
+        usuario = User.objects.create_user("perfil", "perfil@test.com", "Mascotas123")
+        self.client.force_login(usuario)
+        respuesta = self.client.post(reverse("perfil"), {
+            "telefono": "3001234567",
+            "direccion": "Calle 10 # 20-30",
+        })
+        usuario.refresh_from_db()
+        self.assertRedirects(respuesta, reverse("perfil"))
+        self.assertEqual(usuario.perfil.telefono, "3001234567")
+        self.assertEqual(usuario.perfil.direccion, "Calle 10 # 20-30")
+
     def test_registro_crea_perfil_automaticamente(self):
         self.client.post(reverse("registro"), {
             "username": "nuevo",
