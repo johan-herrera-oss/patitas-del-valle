@@ -53,8 +53,11 @@ def actualizar_carrito(request, id):
     except (TypeError, ValueError):
         messages.error(request, "Escribe una cantidad válida.")
         return redirect("ver_carrito")
-    if cantidad < 1:
-        messages.error(request, "La cantidad debe ser de al menos una unidad.")
+    if cantidad < 0:
+        messages.error(request, "La cantidad no puede ser negativa.")
+    elif cantidad == 0:
+        fijar(request, id, cantidad)
+        messages.info(request, "Producto quitado del carrito.")
     elif cantidad > producto.stock:
         messages.error(request, "La cantidad supera el stock disponible.")
     else:

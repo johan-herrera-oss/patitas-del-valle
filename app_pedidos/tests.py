@@ -42,13 +42,46 @@ class CarritoTests(TestCase):
                 self.agregar(cantidad)
                 self.assertNotIn(str(self.producto.id), self.client.session.get("carrito", {}))
 
-    def test_cantidad_superior_al_stock_no_se_agrega(self):
+    def test_agregar_producto_rechaza_cantidad_mayor_al_stock(self):
         self.agregar("11")
+        self.assertNotIn(str(self.producto.id), self.client.session.get("carrito", {}))
+
+    def test_actualizar_cantidad_cero_quita_producto_y_negativa_se_rechaza(self):
+        session = self.client.session
+        session["carrito"] = {str(self.producto.id): 2}
+        session.save()
+
+        self.client.post(
+            reverse("actualizar_carrito", args=[self.producto.id]),
+            {"cantidad": "-1"},
+        )
+        self.assertEqual(self.client.session["carrito"][str(self.producto.id)], 2)
+
+        self.client.post(
+            reverse("actualizar_carrito", args=[self.producto.id]),
+            {"cantidad": "0"},
+        )
         self.assertNotIn(str(self.producto.id), self.client.session.get("carrito", {}))
 
     def test_confirmar_exige_sesion(self):
         respuesta = self.client.get(reverse("confirmar_pedido"))
         self.assertEqual(respuesta.status_code, 302)
+
+    def test_confirmar_pedido_requiere_direccion_y_metodo_de_pago(self):
+        self.client.force_login(self.usuario)
+        session = self.client.session
+        session["carrito"] = {str(self.producto.id): 2}
+        session.save()
+
+        respuesta = self.client.post(
+            reverse("confirmar_pedido"),
+            {"direccion_entrega": "Calle 10 # 20-30"},
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Este campo es obligatorio.")
+        self.assertEqual(Pedido.objects.count(), 0)
+        self.assertEqual(self.client.session["carrito"][str(self.producto.id)], 2)
 
     def test_confirmar_pedido_guarda_snapshot_total_y_actualiza_stock(self):
         self.client.force_login(self.usuario)

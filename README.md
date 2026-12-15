@@ -37,6 +37,8 @@ En Render, configura `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL` y
 `DJANGO_SUPERUSER_PASSWORD` como variables privadas del servicio. No guardes contraseñas
 ni otros secretos en el repositorio.
 
+Si una contraseña real estuvo publicada, cámbiala antes de volver a usarla.
+
 ## Datos de ejemplo
 
 La ruta `/catalogo/inicializar/` carga categorías, productos y servicios. Solo puede usarla una cuenta
