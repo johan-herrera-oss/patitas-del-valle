@@ -2,7 +2,7 @@
 {% block title %}Confirmar pedido · Patitas del Valle{% endblock %}
 {% block content %}
 <section class="checkout-layout">
-    <form method="post" class="form-panel"><p class="eyebrow">Último paso</p><h1>¿Dónde lo dejamos?</h1>{% csrf_token %}<label>Dirección de entrega<input name="direccion" value="{{ direccion }}" required></label><label>Teléfono de contacto<input name="telefono" value="{{ telefono }}" required></label><button class="button button-dark">Confirmar pedido</button></form>
+    <form method="post" class="form-panel"><p class="eyebrow">Último paso</p><h1>¿Dónde lo dejamos?</h1>{% csrf_token %}{% if form.non_field_errors %}<ul class="field-errors">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}{% for field in form %}<label for="{{ field.id_for_label }}">{{ field.label }}{{ field }}</label>{% if field.errors %}<ul class="field-errors">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}{% endfor %}<button class="button button-dark">Confirmar pedido</button></form>
     <aside class="cart-summary"><p class="eyebrow">Resumen de compra</p>{% for item in items %}<div class="summary-row"><span>{{ item.cantidad }} × {{ item.producto.nombre }}</span><strong>${{ item.subtotal|floatformat:"0" }}</strong></div>{% endfor %}<h2>Total <strong>${{ total|floatformat:"0" }}</strong></h2></aside>
 </section>
 {% endblock %}
