@@ -110,7 +110,7 @@ EMAIL_BACKEND = os.environ.get(
     "EMAIL_BACKEND",
     "django.core.mail.backends.console.EmailBackend"
     if DEBUG
-    else "django.core.mail.backends.smtp.EmailBackend",
+    else "app_usuarios.email_backends.GmailApiEmailBackend",
 )
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
@@ -121,6 +121,9 @@ EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "False" if DEBUG else "True").lo
 }
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+GMAIL_API_CLIENT_ID = os.environ.get("GMAIL_API_CLIENT_ID", "")
+GMAIL_API_CLIENT_SECRET = os.environ.get("GMAIL_API_CLIENT_SECRET", "")
+GMAIL_API_REFRESH_TOKEN = os.environ.get("GMAIL_API_REFRESH_TOKEN", "")
 DEFAULT_FROM_EMAIL = os.environ.get(
     "DEFAULT_FROM_EMAIL",
     EMAIL_HOST_USER or "webmaster@localhost",
