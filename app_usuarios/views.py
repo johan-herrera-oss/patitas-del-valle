@@ -15,6 +15,7 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.views.decorators.http import require_POST
 
+from .email_backends import GmailApiEmailBackend
 from .forms import MascotaForm, PerfilForm, RegistroForm
 from .models import Perfil
 
@@ -55,7 +56,20 @@ def registro(request):
             correo = form.cleaned_data["email"]
             if (
                 correo
-                and settings.EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend"
+                and settings.EMAIL_BACKEND
+                == "app_usuarios.email_backends.GmailApiEmailBackend"
+                and not GmailApiEmailBackend.is_configured()
+            ):
+                form.add_error(
+                    None,
+                    "La verificación por correo aún no está configurada. "
+                    "Puedes registrarte sin correo o intentarlo más tarde.",
+                )
+                return render(request, "usuarios/registro.html", {"form": form})
+            if (
+                correo
+                and settings.EMAIL_BACKEND
+                == "django.core.mail.backends.smtp.EmailBackend"
                 and (
                     not settings.EMAIL_HOST
                     or not settings.DEFAULT_FROM_EMAIL
