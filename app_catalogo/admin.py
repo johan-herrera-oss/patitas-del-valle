@@ -12,9 +12,9 @@ class CategoriaAdmin(admin.ModelAdmin):
 @admin.register(Producto)
 class ProductoAdmin(admin.ModelAdmin):
     list_display = ("nombre", "categoria", "precio", "stock", "disponible", "alerta_stock")
-    list_editable = ("precio", "stock")
+    list_editable = ("precio", "stock", "disponible")
     list_filter = ("categoria", "disponible")
-    search_fields = ("nombre",)
+    search_fields = ("nombre", "categoria__nombre")
 
     @admin.display(description="Estado de inventario")
     def alerta_stock(self, obj):
@@ -27,5 +27,7 @@ class ProductoAdmin(admin.ModelAdmin):
 
 @admin.register(Servicio)
 class ServicioAdmin(admin.ModelAdmin):
-    list_display = ("nombre", "duracion_minutos", "precio", "activo")
-    list_filter = ("activo",)
+    list_display = ("nombre", "tipo", "precio", "duracion_minutos", "activo")
+    list_filter = ("tipo", "activo")
+    search_fields = ("nombre",)
+    list_editable = ("precio", "activo")
