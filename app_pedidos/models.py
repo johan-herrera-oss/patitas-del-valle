@@ -1,5 +1,7 @@
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models import Q
 
 from app_catalogo.models import Producto
 
@@ -7,33 +9,65 @@ from app_catalogo.models import Producto
 class Pedido(models.Model):
     ESTADOS = [
         ("PENDIENTE", "Pendiente"),
-        ("PROCESANDO", "Procesando"),
+        ("PAGADO", "Pagado"),
         ("ENVIADO", "Enviado"),
         ("ENTREGADO", "Entregado"),
         ("CANCELADO", "Cancelado"),
     ]
-    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="pedidos")
-    direccion = models.CharField(max_length=220)
-    telefono = models.CharField(max_length=20)
-    estado = models.CharField(max_length=20, choices=ESTADOS, default="PENDIENTE")
-    creado = models.DateTimeField(auto_now_add=True)
+    METODOS_PAGO = [
+        ("CONTRAENTREGA", "Pago contra entrega"),
+        ("TRANSFERENCIA", "Transferencia bancaria"),
+    ]
+    cliente = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="pedidos")
+    direccion_entrega = models.CharField(max_length=220)
+    telefono = models.CharField(max_length=20, blank=True)
+    creado_en = models.DateTimeField(auto_now_add=True)
+    estado = models.CharField(max_length=10, choices=ESTADOS, default="PENDIENTE")
+    metodo_pago = models.CharField(max_length=15, choices=METODOS_PAGO, default="CONTRAENTREGA")
+    notas = models.CharField(max_length=200, blank=True)
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
     class Meta:
-        ordering = ["-creado"]
-
-    def total(self):
-        return sum((detalle.subtotal for detalle in self.detalles.all()), 0)
+        ordering = ["-creado_en"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(estado__in=["PENDIENTE", "PAGADO", "ENVIADO", "ENTREGADO", "CANCELADO"]),
+                name="pedido_estado_valido",
+            ),
+            models.CheckConstraint(
+                condition=Q(metodo_pago__in=["CONTRAENTREGA", "TRANSFERENCIA"]),
+                name="pedido_metodo_pago_valido",
+            ),
+            models.CheckConstraint(condition=Q(total__gte=0), name="pedido_total_no_negativo"),
+        ]
 
     def __str__(self):
-        return f"Pedido #{self.id}"
+        return f"Pedido #{self.id} de {self.cliente.username}"
 
 
 class DetallePedido(models.Model):
     pedido = models.ForeignKey(Pedido, on_delete=models.CASCADE, related_name="detalles")
     producto = models.ForeignKey(Producto, on_delete=models.PROTECT)
-    cantidad = models.PositiveIntegerField()
-    precio_unitario = models.DecimalField(max_digits=10, decimal_places=2)
+    nombre_producto = models.CharField(max_length=120)
+    cantidad = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    precio_unitario = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(0)],
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(cantidad__gte=1), name="detalle_cantidad_positiva"),
+            models.CheckConstraint(
+                condition=Q(precio_unitario__gte=0),
+                name="detalle_precio_no_negativo",
+            ),
+        ]
 
     @property
     def subtotal(self):
         return self.cantidad * self.precio_unitario
+
+    def __str__(self):
+        return f"{self.cantidad} x {self.nombre_producto}"
