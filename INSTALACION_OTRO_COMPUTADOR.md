@@ -141,19 +141,20 @@ En Render abre el servicio `patitas-del-valle`, entra en `Environment` y mantén
 - `DJANGO_SUPERUSER_USERNAME`
 - `DJANGO_SUPERUSER_EMAIL`
 - `DJANGO_SUPERUSER_PASSWORD`
-- `EMAIL_HOST`
-- `EMAIL_PORT` (normalmente `587`)
-- `EMAIL_USE_TLS` (`True` para SMTP con TLS)
 - `EMAIL_HOST_USER`
-- `EMAIL_HOST_PASSWORD`
 - `DEFAULT_FROM_EMAIL`
+- `GMAIL_API_CLIENT_ID`
+- `GMAIL_API_CLIENT_SECRET`
+- `GMAIL_API_REFRESH_TOKEN`
 
 No cambies `DATABASE_URL` salvo que quieras conectar otra base.
 No copies ni subas claves a GitHub.
-Las credenciales SMTP deben venir de un proveedor de correo y guardarse como
-variables privadas en Render. Con `DEBUG=True`, el enlace de verificación se
-muestra en la salida del servidor local. Si el usuario omite el correo, no se
-requiere verificación.
+Las credenciales OAuth deben guardarse como variables privadas en Render. La
+aplicación usa Gmail API por HTTPS. Habilita Gmail API en Google Cloud y
+autoriza el alcance `https://www.googleapis.com/auth/gmail.send`; la contraseña
+de aplicación SMTP no sirve para este método. Con `DEBUG=True`, el enlace de
+verificación se muestra en la salida del servidor local. Si el usuario omite el
+correo, no se requiere verificación.
 
 Después de cambiar una variable, usa `Manual Deploy -> Deploy latest commit`.
 
