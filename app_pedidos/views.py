@@ -7,7 +7,10 @@ from django.views.decorators.http import require_POST
 from app_catalogo.models import Producto
 
 from .carrito import agregar, detallar, fijar, quitar, vaciar
+from .forms import ConfirmarPedidoForm
 from .models import DetallePedido, Pedido
+
+PEDIDO_MINIMO = 20000
 
 
 def ver_carrito(request):
@@ -19,11 +22,21 @@ def ver_carrito(request):
 def agregar_al_carrito(request, id):
     producto = get_object_or_404(Producto, id=id, disponible=True)
     try:
-        cantidad = int(request.POST.get("cantidad", 1))
+        cantidad = int(request.POST.get("cantidad", ""))
     except (TypeError, ValueError):
-        cantidad = 1
-    cantidad = max(1, cantidad)
-    actual = request.session.get("carrito", {}).get(str(id), 0)
+        messages.error(request, "Escribe una cantidad válida.")
+        return redirect("ver_carrito")
+    if cantidad < 1:
+        messages.error(request, "La cantidad debe ser de al menos una unidad.")
+        return redirect("ver_carrito")
+    try:
+        actual = int(request.session.get("carrito", {}).get(str(id), 0))
+    except (TypeError, ValueError):
+        messages.error(request, "No se pudo validar la cantidad que ya está en el carrito.")
+        return redirect("ver_carrito")
+    if actual < 0:
+        messages.error(request, "El carrito contiene una cantidad no válida.")
+        return redirect("ver_carrito")
     if cantidad + int(actual) > producto.stock:
         messages.error(request, "No hay suficiente inventario disponible.")
     else:
@@ -36,13 +49,17 @@ def agregar_al_carrito(request, id):
 def actualizar_carrito(request, id):
     producto = get_object_or_404(Producto, id=id, disponible=True)
     try:
-        cantidad = int(request.POST.get("cantidad", 1))
+        cantidad = int(request.POST.get("cantidad", ""))
     except (TypeError, ValueError):
-        cantidad = 1
-    if cantidad > producto.stock:
+        messages.error(request, "Escribe una cantidad válida.")
+        return redirect("ver_carrito")
+    if cantidad < 1:
+        messages.error(request, "La cantidad debe ser de al menos una unidad.")
+    elif cantidad > producto.stock:
         messages.error(request, "La cantidad supera el stock disponible.")
     else:
         fijar(request, id, cantidad)
+        messages.info(request, "Carrito actualizado.")
     return redirect("ver_carrito")
 
 
@@ -63,58 +80,82 @@ def vaciar_carrito(request):
 def confirmar_pedido(request):
     items, total = detallar(request)
     if not items:
-        messages.error(request, "Tu carrito está vacío.")
+        messages.warning(request, "Tu carrito está vacío.")
         return redirect("lista_productos")
-    if request.method == "POST":
-        direccion = request.POST.get("direccion", "").strip()
-        telefono = request.POST.get("telefono", "").strip()
-        if not direccion or not telefono:
-            messages.error(request, "La dirección y el teléfono son obligatorios.")
-        else:
-            try:
-                with transaction.atomic():
-                    pedido = Pedido.objects.create(
-                        usuario=request.user,
-                        direccion=direccion,
-                        telefono=telefono,
-                    )
-                    for item in items:
-                        producto = Producto.objects.select_for_update().get(id=item["producto"].id)
-                        if item["cantidad"] > producto.stock:
-                            raise ValueError("El stock cambió mientras confirmabas la compra.")
-                        producto.stock -= item["cantidad"]
-                        producto.save()
-                        DetallePedido.objects.create(
-                            pedido=pedido,
-                            producto=producto,
-                            cantidad=item["cantidad"],
-                            precio_unitario=producto.precio,
-                        )
-            except ValueError as error:
-                messages.error(request, str(error))
-            else:
-                vaciar(request)
-                messages.success(request, f"Pedido #{pedido.id} confirmado.")
-                return redirect("detalle_pedido", id=pedido.id)
     perfil = getattr(request.user, "perfil", None)
-    direccion = perfil.direccion if perfil else ""
-    telefono = perfil.telefono if perfil else ""
+    form = ConfirmarPedidoForm(
+        request.POST if request.method == "POST" else None,
+        initial={
+            "direccion_entrega": perfil.direccion if perfil else "",
+            "metodo_pago": "CONTRAENTREGA",
+        },
+    )
+    if request.method == "POST" and form.is_valid():
+        try:
+            with transaction.atomic():
+                productos_bloqueados = []
+                total_actual = 0
+                for item in items:
+                    cantidad = item["cantidad"]
+                    producto = Producto.objects.select_for_update().filter(
+                        id=item["producto"].id,
+                        disponible=True,
+                    ).first()
+                    if producto is None:
+                        raise ValueError("Un producto del carrito ya no está disponible.")
+                    if cantidad < 1:
+                        raise ValueError("El carrito contiene una cantidad no válida.")
+                    if cantidad > producto.stock:
+                        raise ValueError(
+                            f"Solo quedan {producto.stock} unidad(es) de «{producto.nombre}»."
+                        )
+                    productos_bloqueados.append((producto, cantidad))
+                    total_actual += producto.precio * cantidad
+
+                if total_actual < PEDIDO_MINIMO:
+                    raise ValueError(
+                        f"El valor mínimo para confirmar un pedido es ${PEDIDO_MINIMO:,}."
+                    )
+
+                pedido = Pedido.objects.create(
+                    cliente=request.user,
+                    direccion_entrega=form.cleaned_data["direccion_entrega"],
+                    telefono=perfil.telefono if perfil else "",
+                    metodo_pago=form.cleaned_data["metodo_pago"],
+                    notas=form.cleaned_data["notas"],
+                    total=total_actual,
+                )
+                for producto, cantidad in productos_bloqueados:
+                    producto.stock -= cantidad
+                    producto.save(update_fields=["stock"])
+                    DetallePedido.objects.create(
+                        pedido=pedido,
+                        producto=producto,
+                        nombre_producto=producto.nombre,
+                        cantidad=cantidad,
+                        precio_unitario=producto.precio,
+                    )
+        except ValueError as error:
+            form.add_error(None, str(error))
+        else:
+            vaciar(request)
+            messages.success(request, f"Pedido #{pedido.id} confirmado.")
+            return redirect("detalle_pedido", id=pedido.id)
     return render(request, "pedidos/confirmar.html", {
         "items": items,
         "total": total,
-        "direccion": direccion,
-        "telefono": telefono,
+        "form": form,
     })
 
 
 @login_required
 def mis_pedidos(request):
     return render(request, "pedidos/mis_pedidos.html", {
-        "pedidos": Pedido.objects.filter(usuario=request.user)
+        "pedidos": Pedido.objects.filter(cliente=request.user)
     })
 
 
 @login_required
 def detalle_pedido(request, id):
-    pedido = get_object_or_404(Pedido, id=id, usuario=request.user)
+    pedido = get_object_or_404(Pedido, id=id, cliente=request.user)
     return render(request, "pedidos/detalle.html", {"pedido": pedido})
