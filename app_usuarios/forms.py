@@ -25,7 +25,11 @@ class RegistroForm(UserCreationForm):
         max_length=150,
         validators=[VALIDAR_NOMBRE],
     )
-    email = forms.EmailField(label="Correo electrónico")
+    email = forms.EmailField(label="Correo electrónico", required=False)
+    email_confirm = forms.EmailField(
+        label="Confirma tu correo electrónico",
+        required=False,
+    )
     telefono = forms.RegexField(
         label="Teléfono",
         regex=r"^\d{10}$",
@@ -48,17 +52,41 @@ class RegistroForm(UserCreationForm):
             "password2",
         )
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.order_fields((
+            "username",
+            "first_name",
+            "last_name",
+            "email",
+            "email_confirm",
+            "telefono",
+            "direccion",
+            "barrio",
+            "password1",
+            "password2",
+        ))
+
+    def clean(self):
+        cleaned_data = super().clean()
+        email = (cleaned_data.get("email") or "").strip()
+        email_confirm = (cleaned_data.get("email_confirm") or "").strip()
+        if email.casefold() != email_confirm.casefold():
+            self.add_error("email_confirm", "Los correos electrónicos no coinciden.")
+        return cleaned_data
+
     def clean_email(self):
         email = self.cleaned_data["email"].strip()
-        if User.objects.filter(email__iexact=email).exists():
+        if email and User.objects.filter(email__iexact=email).exists():
             raise ValidationError("Ese correo ya está registrado.")
         return email
 
-    def save(self, commit=True):
+    def save(self, commit=True, is_active=True):
         usuario = super().save(commit=False)
         usuario.first_name = self.cleaned_data["first_name"]
         usuario.last_name = self.cleaned_data["last_name"]
         usuario.email = self.cleaned_data["email"]
+        usuario.is_active = is_active
         if commit:
             usuario.save()
             perfil, _ = Perfil.objects.get_or_create(usuario=usuario)
