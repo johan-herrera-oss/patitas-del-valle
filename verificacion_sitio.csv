@@ -1,9 +1,9 @@
 ﻿Direccion;Que se comprueba;Codigo esperado;Codigo obtenido;Segundos;Estado
-/;Pagina de inicio;200;200;0.39;PASO
-/catalogo/;Catalogo de productos;200;200;0.31;PASO
+/;Pagina de inicio;200;200;0.46;PASO
+/catalogo/;Catalogo de productos;200;200;0.36;PASO
 /catalogo/servicios/;Lista de servicios;200;200;0.3;PASO
-/usuarios/login/;Formulario de ingreso;200;200;0.28;PASO
-/admin/login/;Ingreso al panel de administracion;200;200;0.33;PASO
-/static/css/estilos.css;Archivo de diseño con WhiteNoise;200;200;0.28;PASO
-/tienda/mis-pedidos/;Pedidos sin sesion: envia al ingreso;302;302;0.32;PASO
-/esta-ruta-no-existe/;Pagina 404 propia;404;404;0.26;PASO
+/usuarios/login/;Formulario de ingreso;200;200;0.26;PASO
+/admin/login/;Ingreso al panel de administracion;200;200;0.28;PASO
+/static/css/estilos.css;Archivo de diseño con WhiteNoise;200;200;0.29;PASO
+/tienda/mis-pedidos/;Pedidos sin sesion: envia al ingreso;302;302;0.29;PASO
+/esta-ruta-no-existe/;Pagina 404 propia;404;404;0.27;PASO
