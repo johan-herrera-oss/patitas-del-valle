@@ -58,6 +58,14 @@ El proyecto incluye configuracion para desarrollo local y produccion:
 - `DEBUG=False` activa WhiteNoise y `staticfiles`.
 - `SECRET_KEY`, `RENDER_EXTERNAL_HOSTNAME`, `DATABASE_URL` y las variables
   `DJANGO_SUPERUSER_*` se configuran fuera del codigo.
+- Para enviar verificaciones de correo en producción, configura en Render
+  `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`,
+  `EMAIL_HOST_PASSWORD` y `DEFAULT_FROM_EMAIL` con los datos SMTP de tu proveedor.
+  No guardes las credenciales SMTP en el repositorio. Sin correo, el registro
+  continúa disponible sin verificación; con correo, la cuenta se activa al abrir
+  el enlace enviado.
+- En desarrollo (`DEBUG=True`), Django muestra el enlace de verificación en la
+  salida del servidor local en lugar de enviarlo por SMTP.
 - `build.sh` instala dependencias, recopila estaticos, aplica migraciones y crea
   el superusuario.
 
