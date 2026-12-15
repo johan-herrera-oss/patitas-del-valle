@@ -6,6 +6,7 @@
     <form class="auth-form" method="post">
         {% csrf_token %}
         <h2>Crear cuenta</h2>
+        <p>El correo es opcional. Si lo ingresas, tendrás que confirmarlo desde tu bandeja de entrada.</p>
         {{ form.non_field_errors }}
         {% for field in form %}
             <label for="{{ field.id_for_label }}">{{ field.label }}{{ field }}</label>
