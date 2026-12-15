@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Confirma tu correo · Patitas del Valle{% endblock %}
+{% block content %}
+<section class="auth-layout compact">
+    <div class="auth-intro">
+        <p class="eyebrow">Un paso más</p>
+        <h1>Revisa tu correo</h1>
+    </div>
+    <div class="auth-form">
+        <h2>Confirma tu dirección</h2>
+        <p>Enviamos un enlace de verificación a <strong>{{ email }}</strong>.</p>
+        <p>Tu cuenta estará activa cuando abras el enlace. Si no lo recibes, revisa la carpeta de correo no deseado.</p>
+        <p><a class="button button-dark" href="{% url 'login' %}">Volver a ingresar</a></p>
+    </div>
+</section>
+{% endblock %}
