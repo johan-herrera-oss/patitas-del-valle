@@ -103,6 +103,7 @@ h1, h2, h3 { margin-top: 0; }
 .auth-layout.compact { background: var(--coral); }
 .auth-intro h1 { font-size: clamp(52px, 7vw, 92px); line-height: .92; letter-spacing: -.05em; }
 .auth-form, .form-panel { background: var(--white); border: 1px solid var(--ink); padding: 32px; box-shadow: 10px 10px 0 var(--ink); display: grid; gap: 16px; }
+.field-errors, .auth-form .errorlist { color: #9c2525; margin: -10px 0 0; padding-left: 18px; font-size: 13px; font-weight: 600; }
 .auth-form h2, .form-panel h2 { font: 700 32px "Fraunces", serif; }
 .auth-form p { font-size: 13px; }
 .auth-form p a { border-bottom: 1px solid var(--ink); }
