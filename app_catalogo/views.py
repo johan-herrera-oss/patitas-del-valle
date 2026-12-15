@@ -65,12 +65,20 @@ def inicializar(request):
         defaults={"categoria": objetos["Belleza"], "descripcion": "Baño delicado para piel sensible.", "precio": "34000", "stock": 15},
     )
     servicios = [
-        ("Peluquería", "Corte, baño y cepillado.", 60, "65000"),
-        ("Veterinaria", "Revisión clínica general.", 30, "70000"),
-        ("Paseo", "Salida acompañada por zonas seguras.", 45, "38000"),
+        ("Peluquería", "PELUQUERIA", "Corte, baño y cepillado.", 60, "65000"),
+        ("Veterinaria", "VETERINARIA", "Revisión clínica general.", 30, "70000"),
+        ("Paseo", "PASEO", "Salida acompañada por zonas seguras.", 45, "38000"),
     ]
-    for nombre, descripcion, duracion, precio in servicios:
-        Servicio.objects.get_or_create(nombre=nombre, defaults={"descripcion": descripcion, "duracion_minutos": duracion, "precio": precio})
+    for nombre, tipo, descripcion, duracion, precio in servicios:
+        Servicio.objects.get_or_create(
+            nombre=nombre,
+            defaults={
+                "tipo": tipo,
+                "descripcion": descripcion,
+                "duracion_minutos": duracion,
+                "precio": precio,
+            },
+        )
     Group.objects.get_or_create(name="Administrador")
     Group.objects.get_or_create(name="Cliente")
     messages.success(request, "Datos de ejemplo cargados.")
