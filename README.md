@@ -30,12 +30,12 @@ Abrir <http://127.0.0.1:8000/>.
 
 ## Cuenta administrativa
 
-- Usuario: `johan`
-- Contraseña: `JDHA250326`
-- Panel: <http://127.0.0.1:8000/admin/>
+- Para crear una cuenta local, ejecuta `python manage.py createsuperuser`.
+- Panel local: <http://127.0.0.1:8000/admin/>
 
-La cuenta fue creada con permisos de administrador. No se recomienda compartirla ni subirla a un
-servidor público sin cambiar la contraseña.
+En Render, configura `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL` y
+`DJANGO_SUPERUSER_PASSWORD` como variables privadas del servicio. No guardes contraseñas
+ni otros secretos en el repositorio.
 
 ## Datos de ejemplo
 
@@ -82,6 +82,10 @@ python verificar_sitio.py https://su-servicio.onrender.com
 
 ## Reglas principales
 
+- El registro exige usuario, nombre, apellido, correo, teléfono celular de 10 dígitos, dirección, barrio y contraseñas válidas.
+- Las mascotas tienen una especie permitida y una edad entre 0 y 40 años.
+- Los precios, cantidades y totales se validan en los formularios y en la base de datos.
+- Un pedido debe alcanzar $20.000; guarda el método de pago, el total y el nombre y precio de cada producto al momento de la compra.
 - Los pedidos pertenecen al usuario que los creó.
 - La confirmación descuenta el inventario dentro de una transacción.
 - Las citas solo son de lunes a sábado, entre 8:00 a. m. y 5:00 p. m.
