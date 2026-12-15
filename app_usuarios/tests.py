@@ -1,11 +1,15 @@
 import os
 from io import StringIO
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
 from django.contrib.auth.models import User
+from django.core import mail
 from django.core.management import CommandError, call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 
 from .models import Mascota
 
@@ -15,6 +19,7 @@ REGISTRO_VALIDO = {
     "first_name": "Ana",
     "last_name": "Pérez",
     "email": "aprendiz@test.com",
+    "email_confirm": "aprendiz@test.com",
     "telefono": "3001234567",
     "direccion": "Carrera 1 # 2-3",
     "barrio": "San Fernando",
@@ -23,24 +28,103 @@ REGISTRO_VALIDO = {
 }
 
 
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class UsuariosTests(TestCase):
     def registrar(self, **cambios):
         datos = {**REGISTRO_VALIDO, **cambios}
         return self.client.post(reverse("registro"), datos)
 
-    def test_registro_guarda_datos_y_inicia_sesion(self):
+    def test_registro_verifica_correo_antes_de_iniciar_sesion(self):
         respuesta = self.registrar()
         usuario = User.objects.get(username="aprendiz")
 
-        self.assertRedirects(respuesta, reverse("inicio"))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTemplateUsed(respuesta, "usuarios/verificacion_enviada.html")
         self.assertEqual(usuario.first_name, "Ana")
         self.assertEqual(usuario.last_name, "Pérez")
         self.assertEqual(usuario.email, "aprendiz@test.com")
         self.assertEqual(usuario.perfil.telefono, "3001234567")
         self.assertEqual(usuario.perfil.direccion, "Carrera 1 # 2-3")
         self.assertEqual(usuario.perfil.barrio, "San Fernando")
-        self.assertEqual(int(self.client.session["_auth_user_id"]), usuario.id)
+        self.assertFalse(usuario.is_active)
+        self.assertNotIn("_auth_user_id", self.client.session)
         self.assertTrue(usuario.groups.filter(name="Cliente").exists())
+        self.assertEqual(len(mail.outbox), 1)
+
+        intento_login = self.client.post(
+            reverse("login"),
+            {"username": "aprendiz", "password": "CuidadoMascotas123"},
+        )
+        self.assertEqual(intento_login.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+        enlace = next(
+            linea
+            for linea in mail.outbox[0].body.splitlines()
+            if "/usuarios/verificar-correo/" in linea
+        )
+        respuesta_verificacion = self.client.get(urlsplit(enlace).path)
+        usuario.refresh_from_db()
+        self.assertRedirects(respuesta_verificacion, reverse("login"))
+        self.assertTrue(usuario.is_active)
+
+    def test_registro_sin_correo_omite_verificacion_y_activa_cuenta(self):
+        respuesta = self.registrar(email="", email_confirm="")
+        usuario = User.objects.get(username="aprendiz")
+
+        self.assertRedirects(respuesta, reverse("inicio"))
+        self.assertTrue(usuario.is_active)
+        self.assertEqual(usuario.email, "")
+        self.assertEqual(int(self.client.session["_auth_user_id"]), usuario.id)
+        self.assertEqual(mail.outbox, [])
+
+    def test_registro_rechaza_correos_de_confirmacion_distintos(self):
+        respuesta = self.registrar(email_confirm="otro@test.com")
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Los correos electrónicos no coinciden.")
+        self.assertFalse(User.objects.exists())
+        self.assertEqual(mail.outbox, [])
+
+    def test_registro_no_crea_cuenta_si_falla_el_envio_de_correo(self):
+        with self.assertLogs("app_usuarios.views", level="ERROR"):
+            with patch(
+                "app_usuarios.views.send_mail",
+                side_effect=OSError("SMTP no disponible"),
+            ):
+                respuesta = self.registrar()
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "no se creó la cuenta")
+        self.assertFalse(User.objects.exists())
+
+    def test_registro_informa_si_smtp_no_esta_configurado(self):
+        with self.settings(
+            EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
+            EMAIL_HOST="",
+        ):
+            respuesta = self.registrar()
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "La verificación por correo aún no está configurada.")
+        self.assertFalse(User.objects.exists())
+
+    def test_enlace_invalido_no_activa_la_cuenta(self):
+        usuario = User.objects.create_user(
+            "pendiente",
+            "pendiente@test.com",
+            "CuidadoMascotas123",
+            is_active=False,
+        )
+        uid = urlsafe_base64_encode(force_bytes(usuario.pk))
+
+        respuesta = self.client.get(
+            reverse("verificar_correo", args=[uid, "token-invalido"])
+        )
+
+        usuario.refresh_from_db()
+        self.assertRedirects(respuesta, reverse("registro"))
+        self.assertFalse(usuario.is_active)
 
     def test_registro_rechaza_campos_vacios_o_solo_espacios(self):
         datos = {
@@ -70,12 +154,15 @@ class UsuariosTests(TestCase):
         self.assertEqual(User.objects.count(), 0)
 
     def test_registro_rechaza_correo_invalido_o_duplicado(self):
-        respuesta = self.registrar(email="correo-invalido")
+        respuesta = self.registrar(email="correo-invalido", email_confirm="correo-invalido")
         self.assertContains(respuesta, "dirección de correo electrónico válida")
         self.assertEqual(User.objects.count(), 0)
 
         User.objects.create_user("existente", "persona@test.com", "CuidadoMascotas123")
-        respuesta = self.registrar(email="PERSONA@test.com")
+        respuesta = self.registrar(
+            email="PERSONA@test.com",
+            email_confirm="PERSONA@test.com",
+        )
         self.assertContains(respuesta, "Ese correo ya está registrado.")
         self.assertEqual(User.objects.count(), 1)
 
