@@ -1,3 +1,4 @@
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
@@ -16,6 +17,7 @@ class CatalogoTests(TestCase):
         )
         self.servicio = Servicio.objects.create(
             nombre="Paseo",
+            tipo="PASEO",
             descripcion="Salida acompañada",
             duracion_minutos=45,
             precio="38000",
@@ -42,3 +44,13 @@ class CatalogoTests(TestCase):
         self.producto.save()
         respuesta = self.client.get(reverse("detalle_producto", args=[self.producto.id]))
         self.assertContains(respuesta, "Quedan pocas unidades")
+
+    def test_base_de_datos_rechaza_precios_negativos(self):
+        for modelo, objeto in (
+            (Producto, self.producto),
+            (Servicio, self.servicio),
+        ):
+            with self.subTest(modelo=modelo.__name__):
+                with self.assertRaises(IntegrityError):
+                    with transaction.atomic():
+                        modelo.objects.filter(pk=objeto.pk).update(precio=-1)
