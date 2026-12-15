@@ -38,7 +38,15 @@ def vaciar(request):
 
 
 def cantidad_total(request):
-    return sum(int(cantidad) for cantidad in leer(request).values())
+    cantidades = []
+    for cantidad in leer(request).values():
+        try:
+            cantidad = int(cantidad)
+        except (TypeError, ValueError):
+            continue
+        if cantidad > 0:
+            cantidades.append(cantidad)
+    return sum(cantidades)
 
 
 def detallar(request):
@@ -48,10 +56,16 @@ def detallar(request):
     total = Decimal("0")
     for producto_id, cantidad in leer(request).items():
         try:
-            producto = Producto.objects.get(id=int(producto_id), disponible=True)
+            producto_id = int(producto_id)
+            cantidad = int(cantidad)
+        except (TypeError, ValueError):
+            continue
+        if cantidad < 1:
+            continue
+        try:
+            producto = Producto.objects.get(id=producto_id, disponible=True)
         except Producto.DoesNotExist:
             continue
-        cantidad = int(cantidad)
         subtotal = producto.precio * cantidad
         total += subtotal
         productos.append({"producto": producto, "cantidad": cantidad, "subtotal": subtotal})
