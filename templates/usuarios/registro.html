@@ -6,10 +6,11 @@
     <form class="auth-form" method="post">
         {% csrf_token %}
         <h2>Crear cuenta</h2>
-        <label>Usuario<input type="text" name="username" autocomplete="username" required></label>
-        <label>Correo electrónico<input type="email" name="email" autocomplete="email" required></label>
-        <label>Contraseña<input type="password" name="password" autocomplete="new-password" required></label>
-        <label>Repetir contraseña<input type="password" name="password2" autocomplete="new-password" required></label>
+        {{ form.non_field_errors }}
+        {% for field in form %}
+            <label for="{{ field.id_for_label }}">{{ field.label }}{{ field }}</label>
+            {% if field.errors %}<ul class="field-errors">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        {% endfor %}
         <button class="button button-dark" type="submit">Registrarme</button>
         <p>¿Ya tienes cuenta? <a href="{% url 'login' %}">Inicia sesión</a></p>
     </form>
