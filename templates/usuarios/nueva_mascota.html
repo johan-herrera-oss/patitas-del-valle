@@ -1,5 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Nueva mascota · Patitas del Valle{% endblock %}
 {% block content %}
-<section class="narrow-form"><p class="eyebrow">Perfil de mascota</p><h1>Cuéntanos quién te acompaña.</h1><form method="post">{% csrf_token %}<label>Nombre<input name="nombre" required></label><label>Especie<input name="especie" placeholder="Perro, gato..." required></label><label>Raza<input name="raza"></label><label>Observaciones<textarea name="observaciones" rows="4"></textarea></label><button class="button button-dark">Guardar mascota</button></form></section>
+<section class="narrow-form"><p class="eyebrow">Perfil de mascota</p><h1>Cuéntanos quién te acompaña.</h1><form method="post">{% csrf_token %}{% for field in form %}<label for="{{ field.id_for_label }}">{{ field.label }}{{ field }}</label>{% if field.errors %}<ul class="field-errors">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}{% endfor %}<button class="button button-dark">Guardar mascota</button></form></section>
 {% endblock %}
