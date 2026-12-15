@@ -8,7 +8,7 @@
     {% for servicio in servicios %}
         <article>
             <div class="service-index">0{{ forloop.counter }}</div>
-            <div><p class="eyebrow">{{ servicio.duracion_minutos }} minutos</p><h2>{{ servicio.nombre }}</h2><p>{{ servicio.descripcion }}</p></div>
+            <div><p class="eyebrow">{{ servicio.get_tipo_display }} · {{ servicio.duracion_minutos }} minutos</p><h2>{{ servicio.nombre }}</h2><p>{{ servicio.descripcion }}</p></div>
             <div class="service-action"><strong>${{ servicio.precio|floatformat:"0" }}</strong><a class="button button-dark" href="{% url 'agendar' servicio.id %}">Agendar</a></div>
         </article>
     {% empty %}<p class="empty-state">No hay servicios disponibles por ahora.</p>{% endfor %}
