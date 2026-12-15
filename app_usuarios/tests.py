@@ -1,17 +1,37 @@
+import base64
+import json
 import os
+from email import policy
+from email.parser import BytesParser
 from io import StringIO
 from unittest.mock import patch
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth.models import User
 from django.core import mail
+from django.core.mail import EmailMessage
 from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
+from .email_backends import GmailApiEmailBackend
 from .models import Mascota
+
+
+class FakeResponse:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        return False
+
+    def read(self):
+        return self.body
 
 
 REGISTRO_VALIDO = {
@@ -108,6 +128,86 @@ class UsuariosTests(TestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertContains(respuesta, "La verificación por correo aún no está configurada.")
         self.assertFalse(User.objects.exists())
+
+    def test_registro_informa_si_gmail_api_no_esta_configurada(self):
+        with self.settings(
+            EMAIL_BACKEND="app_usuarios.email_backends.GmailApiEmailBackend",
+            GMAIL_API_CLIENT_ID="",
+            GMAIL_API_CLIENT_SECRET="",
+            GMAIL_API_REFRESH_TOKEN="",
+            EMAIL_HOST_USER="",
+            DEFAULT_FROM_EMAIL="",
+        ):
+            respuesta = self.registrar()
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "La verificación por correo aún no está configurada.")
+        self.assertFalse(User.objects.exists())
+
+    def test_registro_no_crea_cuenta_si_falla_gmail_api(self):
+        with self.settings(
+            EMAIL_BACKEND="app_usuarios.email_backends.GmailApiEmailBackend",
+            GMAIL_API_CLIENT_ID="client-id",
+            GMAIL_API_CLIENT_SECRET="client-secret",
+            GMAIL_API_REFRESH_TOKEN="refresh-token",
+            EMAIL_HOST_USER="sender@gmail.com",
+            DEFAULT_FROM_EMAIL="sender@gmail.com",
+        ):
+            with self.assertLogs("app_usuarios.views", level="ERROR"):
+                with patch(
+                    "app_usuarios.email_backends.urlopen",
+                    side_effect=OSError("network unavailable"),
+                ):
+                    respuesta = self.registrar()
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "no se creó la cuenta")
+        self.assertFalse(User.objects.exists())
+
+    def test_gmail_api_backend_refreshes_token_and_sends_encoded_message(self):
+        with self.settings(
+            GMAIL_API_CLIENT_ID="client-id",
+            GMAIL_API_CLIENT_SECRET="client-secret",
+            GMAIL_API_REFRESH_TOKEN="refresh-token",
+            EMAIL_HOST_USER="sender@gmail.com",
+            DEFAULT_FROM_EMAIL="sender@gmail.com",
+            EMAIL_TIMEOUT=10,
+        ):
+            with patch(
+                "app_usuarios.email_backends.urlopen",
+                side_effect=[
+                    FakeResponse(b'{"access_token":"access-token"}'),
+                    FakeResponse(b'{"id":"message-id"}'),
+                ],
+            ) as mocked_urlopen:
+                message = EmailMessage(
+                    "Asunto de prueba",
+                    "Contenido de prueba",
+                    "sender@gmail.com",
+                    ["recipient@example.com"],
+                )
+                sent = GmailApiEmailBackend().send_messages([message])
+
+        self.assertEqual(sent, 1)
+        token_request = mocked_urlopen.call_args_list[0].args[0]
+        self.assertEqual(token_request.full_url, GmailApiEmailBackend.token_url)
+        token_body = parse_qs(token_request.data.decode("ascii"))
+        self.assertEqual(token_body["grant_type"], ["refresh_token"])
+        self.assertEqual(token_body["client_id"], ["client-id"])
+
+        api_request = mocked_urlopen.call_args_list[1].args[0]
+        self.assertEqual(api_request.full_url, GmailApiEmailBackend.send_url)
+        self.assertEqual(
+            api_request.get_header("Authorization"),
+            "Bearer access-token",
+        )
+        raw_message = json.loads(api_request.data.decode("utf-8"))["raw"]
+        decoded_message = base64.urlsafe_b64decode(raw_message)
+        parsed_message = BytesParser(policy=policy.default).parsebytes(decoded_message)
+        self.assertEqual(parsed_message["To"], "recipient@example.com")
+        self.assertEqual(parsed_message["From"], "sender@gmail.com")
+        self.assertEqual(parsed_message["Subject"], "Asunto de prueba")
+        self.assertEqual(parsed_message.get_content().strip(), "Contenido de prueba")
 
     def test_enlace_invalido_no_activa_la_cuenta(self):
         usuario = User.objects.create_user(
